@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>dB Meter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #12121a;
+      --border: #1e1e2e;
+      --text: #e8e8f0;
+      --text-muted: #6b6b8a;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --orange: #f97316;
+      --red: #ef4444;
+      --primary: #6366f1;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+      overflow: hidden;
+    }
+
+    #app {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: env(safe-area-inset-top, 20px) 20px env(safe-area-inset-bottom, 20px);
+      padding-top: max(env(safe-area-inset-top, 20px), 24px);
+    }
+
+    header {
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* Big dB display */
+    .db-display {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .db-value {
+      font-size: 88px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -4px;
+      transition: color 0.1s ease;
+      font-variant-numeric: tabular-nums;
+      min-width: 200px;
+      text-align: center;
+    }
+
+    .db-unit {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+    }
+
+    .peak-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .peak-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .peak-value {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Segmented meter bar */
+    .meter-wrap {
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .meter-labels {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .meter-label-txt {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    canvas#meter {
+      width: 100%;
+      height: 52px;
+      border-radius: 8px;
+      display: block;
+    }
+
+    /* Bands legend */
+    .bands {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .band {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+
+    .band-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin: 0 auto 4px;
+    }
+
+    .band-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .band-range {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Context label */
+    .context-label {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-align: center;
+      min-height: 22px;
+      transition: color 0.3s ease;
+    }
+
+    /* Start button */
+    #startBtn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 50px;
+      padding: 16px 48px;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: opacity 0.2s;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    #startBtn:active { opacity: 0.75; }
+
+    #startBtn.running {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    #error-msg {
+      font-size: 14px;
+      color: var(--red);
+      text-align: center;
+      display: none;
+    }
+
+    /* Hide meter/display until running */
+    .hidden { opacity: 0; pointer-events: none; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>dB Meter</h1>
+  </header>
+
+  <div class="db-display">
+    <div class="db-value" id="dbVal">--</div>
+    <div class="db-unit">dB SPL</div>
+    <div class="peak-row">
+      <span class="peak-label">Peak</span>
+      <span class="peak-value" id="peakVal">--</span>
+    </div>
+  </div>
+
+  <div class="context-label" id="contextLabel">Tap Start to measure</div>
+
+  <div class="meter-wrap">
+    <div class="meter-labels">
+      <span class="meter-label-txt">30</span>
+      <span class="meter-label-txt">50</span>
+      <span class="meter-label-txt">70</span>
+      <span class="meter-label-txt">90</span>
+      <span class="meter-label-txt">110+</span>
+    </div>
+    <canvas id="meter" width="760" height="104"></canvas>
+  </div>
+
+  <div class="bands">
+    <div class="band">
+      <div class="band-dot" style="background:#22c55e"></div>
+      <div class="band-label">Quiet</div>
+      <div class="band-range">30–60 dB</div>
+    </div>
+    <div class="band">
+      <div class="band-dot" style="background:#eab308"></div>
+      <div class="band-label">Moderate</div>
+      <div class="band-range">60–80 dB</div>
+    </div>
+    <div class="band">
+      <div class="band-dot" style="background:#f97316"></div>
+      <div class="band-label">Loud</div>
+      <div class="band-range">80–95 dB</div>
+    </div>
+    <div class="band">
+      <div class="band-dot" style="background:#ef4444"></div>
+      <div class="band-label">Danger</div>
+      <div class="band-range">95+ dB</div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%">
+    <button id="startBtn">Start</button>
+    <p id="error-msg"></p>
+  </div>
+</div>
+
+<script>
+  const dbValEl = document.getElementById('dbVal');
+  const peakValEl = document.getElementById('peakVal');
+  const contextLabelEl = document.getElementById('contextLabel');
+  const startBtn = document.getElementById('startBtn');
+  const errorMsg = document.getElementById('error-msg');
+  const canvas = document.getElementById('meter');
+  const ctx = canvas.getContext('2d');
+
+  const MIN_DB = 30, MAX_DB = 115;
+  const REFERENCE_OFFSET = 94;
+  const SEGMENTS = 44;
+  const PEAK_DECAY = 0.4;
+
+  let audioCtx, analyser, pcmData, rafId;
+  let currentDb = MIN_DB, peakDb = MIN_DB;
+  let running = false;
+
+  const CONTEXTS = [
+    { max: 35, label: 'Near silence', color: '#22c55e' },
+    { max: 45, label: 'Whisper / library', color: '#22c55e' },
+    { max: 55, label: 'Quiet office / rural', color: '#22c55e' },
+    { max: 65, label: 'Normal conversation', color: '#eab308' },
+    { max: 75, label: 'Busy office / restaurant', color: '#eab308' },
+    { max: 85, label: 'City traffic / loud music', color: '#f97316' },
+    { max: 95, label: 'Motorbike / power tools', color: '#f97316' },
+    { max: 105, label: 'Concert / chainsaw', color: '#ef4444' },
+    { max: 115, label: 'Plane engine nearby', color: '#ef4444' },
+    { max: 999, label: 'Extreme — protect your ears!', color: '#ef4444' },
+  ];
+
+  function getContext(db) {
+    return CONTEXTS.find(c => db <= c.max) || CONTEXTS[CONTEXTS.length - 1];
+  }
+
+  function segmentColor(pct) {
+    if (pct > 0.87) return '#ef4444';
+    if (pct > 0.74) return '#f97316';
+    if (pct > 0.55) return '#eab308';
+    return '#22c55e';
+  }
+
+  function drawMeter(db, peak) {
+    const W = canvas.width, H = canvas.height;
+    const segW = Math.floor((W - SEGMENTS * 2) / SEGMENTS);
+    const pct = Math.max(0, Math.min(1, (db - MIN_DB) / (MAX_DB - MIN_DB)));
+    const peakPct = Math.max(0, Math.min(1, (peak - MIN_DB) / (MAX_DB - MIN_DB)));
+
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = 0; i < SEGMENTS; i++) {
+      const sp = i / SEGMENTS;
+      const x = i * (segW + 2);
+      const active = sp < pct;
+      const color = segmentColor((i + 1) / SEGMENTS);
+
+      if (active) {
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 6;
+      } else {
+        ctx.fillStyle = color + '28';
+        ctx.shadowBlur = 0;
+      }
+      ctx.beginPath();
+      ctx.roundRect(x, 0, segW, H, 4);
+      ctx.fill();
+    }
+
+    // Peak marker
+    ctx.shadowBlur = 0;
+    const peakX = peakPct * W;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(Math.min(peakX, W - 3), 0, 2, H);
+  }
+
+  function tick() {
+    analyser.getFloatTimeDomainData(pcmData);
+    let sumSq = 0;
+    for (const v of pcmData) sumSq += v * v;
+    const rms = Math.sqrt(sumSq / pcmData.length);
+    const dbfs = 20 * Math.log10(Math.max(rms, 1e-10));
+    const db = Math.max(MIN_DB, Math.min(MAX_DB, Math.round(REFERENCE_OFFSET + dbfs)));
+
+    // Smoothed current (attack fast, decay slow)
+    if (db > currentDb) currentDb = db;
+    else currentDb = Math.max(MIN_DB, currentDb - 1.2);
+
+    if (db > peakDb) peakDb = db;
+    else peakDb = Math.max(MIN_DB, peakDb - PEAK_DECAY);
+
+    const displayDb = Math.round(currentDb);
+    const ctx2 = getContext(displayDb);
+    dbValEl.textContent = displayDb;
+    dbValEl.style.color = ctx2.color;
+    peakValEl.textContent = Math.round(peakDb) + ' dB';
+    contextLabelEl.textContent = ctx2.label;
+    contextLabelEl.style.color = ctx2.color;
+
+    drawMeter(currentDb, peakDb);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  async function startMeter() {
+    if (running) {
+      // Stop
+      cancelAnimationFrame(rafId);
+      if (audioCtx) { audioCtx.close(); audioCtx = null; }
+      running = false;
+      startBtn.textContent = 'Start';
+      startBtn.classList.remove('running');
+      dbValEl.textContent = '--';
+      peakValEl.textContent = '--';
+      contextLabelEl.textContent = 'Tap Start to measure';
+      contextLabelEl.style.color = '';
+      dbValEl.style.color = '';
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      currentDb = MIN_DB;
+      peakDb = MIN_DB;
+      return;
+    }
+
+    errorMsg.style.display = 'none';
+
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      // iOS: resume must be triggered from gesture context
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
+
+      // Handle iOS interruptions (calls, backgrounding)
+      audioCtx.onstatechange = () => {
+        if (audioCtx && audioCtx.state !== 'running') {
+          audioCtx.resume().catch(() => {});
+        }
+      };
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1,
+        }
+      });
+
+      const source = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.8;
+      source.connect(analyser);
+
+      pcmData = new Float32Array(analyser.fftSize);
+      running = true;
+      startBtn.textContent = 'Stop';
+      startBtn.classList.add('running');
+      tick();
+
+    } catch (err) {
+      audioCtx = null;
+      let msg = 'Could not access microphone.';
+      if (err.name === 'NotAllowedError') msg = 'Microphone permission denied. Please allow access and try again.';
+      else if (err.name === 'NotFoundError') msg = 'No microphone found on this device.';
+      else if (err.name === 'NotSupportedError') msg = 'Microphone not supported on this browser.';
+      errorMsg.textContent = msg;
+      errorMsg.style.display = 'block';
+    }
+  }
+
+  startBtn.addEventListener('click', startMeter);
+</script>
+</body>
+</html>
