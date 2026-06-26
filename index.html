@@ -14,9 +14,17 @@
     }
     html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif; overflow: hidden; }
 
-    #app { height: 100%; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 16px) 16px env(safe-area-inset-bottom, 16px); padding-top: max(env(safe-area-inset-top, 16px), 20px); gap: 10px; }
+    /* ── Layout shell ─────────────────────────────────────────────────── */
+    #shell { height: 100%; display: flex; flex-direction: column; }
 
-    header { display: flex; align-items: center; justify-content: space-between; }
+    /* ── Screens ──────────────────────────────────────────────────────── */
+    .screen { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .screen.active { display: flex; }
+
+    /* Home screen */
+    #home { padding: env(safe-area-inset-top, 16px) 16px 0; padding-top: max(env(safe-area-inset-top, 16px), 20px); gap: 10px; }
+
+    header { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
     header h1 { font-size: 16px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
 
     /* Mode toggle */
@@ -33,7 +41,7 @@
     .peak-value { font-size: 16px; font-weight: 700; color: var(--text); }
 
     /* Meter canvas */
-    .meter-wrap { width: 100%; }
+    .meter-wrap { width: 100%; flex-shrink: 0; }
     .meter-labels { display: flex; justify-content: space-between; margin-bottom: 5px; }
     .meter-label-txt { font-size: 10px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
     canvas#meter { width: 100%; height: 44px; border-radius: 6px; display: block; }
@@ -53,69 +61,147 @@
     .context-label { font-size: 14px; font-weight: 600; color: var(--text-muted); text-align: center; min-height: 20px; transition: color 0.3s; flex-shrink: 0; }
 
     /* Buttons row */
-    .btn-row { display: flex; gap: 10px; flex-shrink: 0; }
+    .btn-row { display: flex; gap: 10px; flex-shrink: 0; padding-bottom: 10px; }
     .btn { flex: 1; border: none; border-radius: 40px; padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
     .btn:active { opacity: 0.75; }
     #startBtn { background: var(--primary); color: #fff; }
     #startBtn.running { background: var(--surface); border: 1px solid var(--border); color: var(--text-muted); }
-    #recordBtn { background: var(--red); color: #fff; display: none; }
+    #recordBtn { background: var(--red); color: #fff; }
     #recordBtn.recording { background: var(--surface); border: 1px solid var(--red); color: var(--red); }
-    #downloadBtn { background: #16a34a; color: #fff; display: none; }
 
     /* Location info */
     .loc-line { font-size: 10px; color: var(--text-muted); text-align: center; min-height: 14px; flex-shrink: 0; }
 
     #error-msg { font-size: 13px; color: var(--red); text-align: center; display: none; flex-shrink: 0; }
+
+    /* ── Bottom tab bar ───────────────────────────────────────────────── */
+    #tab-bar {
+      display: flex; flex-shrink: 0;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding-bottom: env(safe-area-inset-bottom, 8px);
+    }
+    .tab-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 8px 4px; border: none; background: transparent; cursor: pointer; gap: 3px;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .tab-icon { font-size: 20px; }
+    .tab-label { font-size: 10px; font-weight: 600; color: var(--text-muted); letter-spacing: 0.5px; text-transform: uppercase; }
+    .tab-btn.active .tab-label { color: var(--primary); }
+    .tab-btn.active .tab-icon { filter: drop-shadow(0 0 6px var(--primary)); }
+
+    /* ── Saved Videos screen ─────────────────────────────────────────── */
+    #saved {
+      padding: env(safe-area-inset-top, 16px) 0 0;
+      padding-top: max(env(safe-area-inset-top, 16px), 20px);
+    }
+
+    #saved-header { padding: 0 16px 12px; flex-shrink: 0; }
+    #saved-header h2 { font-size: 20px; font-weight: 700; }
+    #saved-header p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+    #saved-list { flex: 1; overflow-y: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+    #saved-empty { color: var(--text-muted); font-size: 14px; text-align: center; padding: 40px 0; flex-shrink: 0; }
+
+    .saved-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .saved-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .saved-card-info { flex: 1; min-width: 0; }
+    .saved-card-title { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .saved-card-meta { font-size: 11px; color: var(--text-muted); margin-top: 4px; line-height: 1.5; }
+    .saved-peak { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .saved-peak-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .saved-peak-unit { font-size: 10px; color: var(--text-muted); font-weight: 600; }
+    .saved-card-btns { display: flex; gap: 8px; }
+    .saved-card-btn {
+      flex: 1; border: none; border-radius: 20px; padding: 9px 12px; font-size: 12px; font-weight: 700;
+      cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+    .saved-card-btn:active { opacity: 0.75; }
+    .saved-card-btn.download { background: #16a34a; color: #fff; }
+    .saved-card-btn.delete { background: var(--border); color: var(--text-muted); }
+    .saved-card-btn.play { background: var(--primary); color: #fff; }
   </style>
 </head>
 <body>
-<div id="app">
-  <header>
-    <h1>dB Meter</h1>
-    <div class="mode-toggle">
-      <button class="mode-btn active" id="modeAudio" onclick="setMode('audio')">AUDIO</button>
-      <button class="mode-btn" id="modeVideo" onclick="setMode('video')">VIDEO</button>
+<div id="shell">
+
+  <!-- ── Tab bar ─────────────────────────────────────────────────────── -->
+  <div id="tab-bar">
+    <button class="tab-btn active" id="tabHome" onclick="showTab('home')">
+      <span class="tab-icon">🎙️</span>
+      <span class="tab-label">Home</span>
+    </button>
+    <button class="tab-btn" id="tabSaved" onclick="showTab('saved')">
+      <span class="tab-icon">🎬</span>
+      <span class="tab-label">Saved Videos</span>
+    </button>
+  </div>
+
+  <!-- ── HOME screen ─────────────────────────────────────────────────── -->
+  <div id="home" class="screen active">
+
+    <header>
+      <h1>dB Meter</h1>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="modeAudio" onclick="setMode('audio')">AUDIO</button>
+        <button class="mode-btn" id="modeVideo" onclick="setMode('video')">VIDEO</button>
+      </div>
+    </header>
+
+    <div class="db-display">
+      <div class="db-value" id="dbVal">--</div>
+      <div class="db-unit">dB SPL</div>
+      <div class="peak-row">
+        <span class="peak-label">Peak</span>
+        <span class="peak-value" id="peakVal">--</span>
+      </div>
     </div>
-  </header>
 
-  <div class="db-display">
-    <div class="db-value" id="dbVal">--</div>
-    <div class="db-unit">dB SPL</div>
-    <div class="peak-row">
-      <span class="peak-label">Peak</span>
-      <span class="peak-value" id="peakVal">--</span>
+    <canvas id="videoCanvas"></canvas>
+
+    <div class="context-label" id="contextLabel">Tap Start to measure</div>
+
+    <div class="meter-wrap">
+      <div class="meter-labels">
+        <span class="meter-label-txt">30</span>
+        <span class="meter-label-txt">50</span>
+        <span class="meter-label-txt">70</span>
+        <span class="meter-label-txt">90</span>
+        <span class="meter-label-txt">110+</span>
+      </div>
+      <canvas id="meter" width="760" height="88"></canvas>
+    </div>
+
+    <div class="bands">
+      <div class="band"><div class="band-dot" style="background:#22c55e"></div><div class="band-label">Quiet</div><div class="band-range">30–60 dB</div></div>
+      <div class="band"><div class="band-dot" style="background:#eab308"></div><div class="band-label">Moderate</div><div class="band-range">60–80 dB</div></div>
+      <div class="band"><div class="band-dot" style="background:#f97316"></div><div class="band-label">Loud</div><div class="band-range">80–95 dB</div></div>
+      <div class="band"><div class="band-dot" style="background:#ef4444"></div><div class="band-label">Danger</div><div class="band-range">95+ dB</div></div>
+    </div>
+
+    <div class="loc-line" id="locLine"></div>
+    <div class="btn-row">
+      <button class="btn" id="startBtn" onclick="handleStart()">Start</button>
+      <button class="btn" id="recordBtn" onclick="handleRecord()">⏺ Record</button>
+    </div>
+    <p id="error-msg"></p>
+
+  </div>
+
+  <!-- ── SAVED VIDEOS screen ────────────────────────────────────────── -->
+  <div id="saved" class="screen">
+    <div id="saved-header">
+      <h2>Saved Videos</h2>
+      <p id="saved-count">No recordings yet</p>
+    </div>
+    <div id="saved-list">
+      <p id="saved-empty">No recordings yet.<br>Tap ⏺ Record on the Home screen to capture video.</p>
     </div>
   </div>
 
-  <canvas id="videoCanvas"></canvas>
-
-  <div class="context-label" id="contextLabel">Tap Start to measure</div>
-
-  <div class="meter-wrap">
-    <div class="meter-labels">
-      <span class="meter-label-txt">30</span>
-      <span class="meter-label-txt">50</span>
-      <span class="meter-label-txt">70</span>
-      <span class="meter-label-txt">90</span>
-      <span class="meter-label-txt">110+</span>
-    </div>
-    <canvas id="meter" width="760" height="88"></canvas>
-  </div>
-
-  <div class="bands">
-    <div class="band"><div class="band-dot" style="background:#22c55e"></div><div class="band-label">Quiet</div><div class="band-range">30–60 dB</div></div>
-    <div class="band"><div class="band-dot" style="background:#eab308"></div><div class="band-label">Moderate</div><div class="band-range">60–80 dB</div></div>
-    <div class="band"><div class="band-dot" style="background:#f97316"></div><div class="band-label">Loud</div><div class="band-range">80–95 dB</div></div>
-    <div class="band"><div class="band-dot" style="background:#ef4444"></div><div class="band-label">Danger</div><div class="band-range">95+ dB</div></div>
-  </div>
-
-  <div class="loc-line" id="locLine"></div>
-  <div class="btn-row">
-    <button class="btn" id="startBtn">Start</button>
-    <button class="btn" id="recordBtn">⏺ Record</button>
-    <button class="btn" id="downloadBtn">⬇ Save Video</button>
-  </div>
-  <p id="error-msg"></p>
 </div>
 
 <script>
@@ -125,7 +211,6 @@
   const ctxLabel = document.getElementById('contextLabel');
   const startBtn = document.getElementById('startBtn');
   const recordBtn = document.getElementById('recordBtn');
-  const downloadBtn = document.getElementById('downloadBtn');
   const errorMsg = document.getElementById('error-msg');
   const meterCanvas = document.getElementById('meter');
   const mCtx = meterCanvas.getContext('2d');
@@ -135,13 +220,16 @@
 
   const MIN_DB = 30, MAX_DB = 115, REF = 94, SEGS = 44, PEAK_DECAY = 0.4;
   let audioCtx, analyser, pcmData, rafId;
-  let curDb = MIN_DB, peakDb = MIN_DB;
+  let curDb = MIN_DB, peakDb = MIN_DB, sessionPeakDb = MIN_DB;
   let running = false;
   let mode = 'audio';
   let videoEl = null, camStream = null;
-  let mediaRecorder = null, chunks = [], recordedBlob = null;
-  let geoCoords = null;
-  let geoStr = '';
+  let mediaRecorder = null, chunks = [];
+  let geoCoords = null, geoStr = '';
+  let recordStartTime = null;
+
+  // Saved recordings: { id, title, date, dateMs, duration, peakDb, location, blobUrl, blobSize, mimeType }
+  let savedVideos = [];
 
   const CONTEXTS = [
     { max: 35, label: 'Near silence', color: '#22c55e' },
@@ -163,6 +251,14 @@
     if (pct > 0.74) return '#f97316';
     if (pct > 0.55) return '#eab308';
     return '#22c55e';
+  }
+
+  // ─── Tab navigation ───────────────────────────────────────────────────────
+  function showTab(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(name).classList.add('active');
+    document.getElementById('tab' + name.charAt(0).toUpperCase() + name.slice(1)).classList.add('active');
   }
 
   // ─── Meter canvas ─────────────────────────────────────────────────────────
@@ -207,6 +303,7 @@
 
     if (db > curDb) curDb = db; else curDb = Math.max(MIN_DB, curDb - 1.2);
     if (db > peakDb) peakDb = db; else peakDb = Math.max(MIN_DB, peakDb - PEAK_DECAY);
+    if (db > sessionPeakDb) sessionPeakDb = db;
 
     const disp = Math.round(curDb);
     const c = getCtx(disp);
@@ -232,20 +329,13 @@
 
   function drawVideoOverlay(db, dbColor) {
     if (!videoEl || videoEl.readyState < 2) return;
-
     const W = videoCanvas.width, H = videoCanvas.height;
-
-    // Draw camera frame
     vCtx.drawImage(videoEl, 0, 0, W, H);
-
-    // Dark gradient at bottom for overlay legibility
     const grad = vCtx.createLinearGradient(0, H * 0.55, 0, H);
     grad.addColorStop(0, 'rgba(0,0,0,0)');
     grad.addColorStop(1, 'rgba(0,0,0,0.82)');
     vCtx.fillStyle = grad;
     vCtx.fillRect(0, H * 0.55, W, H * 0.45);
-
-    // dB value (large, coloured)
     const dbSize = Math.round(H * 0.18);
     vCtx.font = `800 ${dbSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
     vCtx.fillStyle = dbColor;
@@ -254,35 +344,24 @@
     vCtx.shadowBlur = 8;
     vCtx.fillText(`${db} dB`, 18, H - Math.round(H * 0.22));
     vCtx.shadowBlur = 0;
-
-    // dB label
     const labelSize = Math.round(H * 0.045);
     vCtx.font = `600 ${labelSize}px -apple-system, sans-serif`;
     vCtx.fillStyle = 'rgba(255,255,255,0.75)';
     vCtx.fillText('SPL', 18 + vCtx.measureText(`${db} dB`).width + 6, H - Math.round(H * 0.22));
-
-    // Mini dB bar
     const barY = H - Math.round(H * 0.12);
-    const barW = W - 36;
-    const barH = Math.round(H * 0.03);
+    const barW = W - 36, barH = Math.round(H * 0.03);
     const fillPct = Math.max(0, Math.min(1, (db - MIN_DB) / (MAX_DB - MIN_DB)));
-
     vCtx.fillStyle = 'rgba(255,255,255,0.15)';
     vCtx.beginPath(); vCtx.roundRect(18, barY, barW, barH, 3); vCtx.fill();
-
     const fillColor = db > 95 ? '#ef4444' : db > 80 ? '#f97316' : db > 60 ? '#eab308' : '#22c55e';
     vCtx.fillStyle = fillColor;
     vCtx.shadowColor = fillColor;
     vCtx.shadowBlur = 6;
     vCtx.beginPath(); vCtx.roundRect(18, barY, barW * fillPct, barH, 3); vCtx.fill();
     vCtx.shadowBlur = 0;
-
-    // Peak marker on bar
     const peakPct = Math.max(0, Math.min(1, (peakDb - MIN_DB) / (MAX_DB - MIN_DB)));
     vCtx.fillStyle = '#fff';
     vCtx.fillRect(18 + barW * peakPct - 1, barY, 2, barH);
-
-    // Date/time stamp (top left)
     const stampSize = Math.round(H * 0.038);
     vCtx.font = `700 ${stampSize}px -apple-system, Menlo, monospace`;
     vCtx.fillStyle = 'rgba(255,255,255,0.9)';
@@ -291,8 +370,6 @@
     vCtx.textAlign = 'left';
     vCtx.fillText(formatDateTime(), 12, 28 + stampSize);
     vCtx.shadowBlur = 0;
-
-    // Location stamp (below date)
     if (geoStr) {
       const locSize = Math.round(H * 0.033);
       vCtx.font = `500 ${locSize}px -apple-system, Menlo, monospace`;
@@ -302,8 +379,6 @@
       vCtx.fillText(geoStr, 12, 28 + stampSize + locSize + 6);
       vCtx.shadowBlur = 0;
     }
-
-    // REC indicator when recording
     if (mediaRecorder && mediaRecorder.state === 'recording') {
       vCtx.fillStyle = '#ef4444';
       vCtx.beginPath(); vCtx.arc(W - 24, 24, 8, 0, Math.PI * 2); vCtx.fill();
@@ -315,7 +390,6 @@
       vCtx.fillText('REC', W - 38, 32);
       vCtx.shadowBlur = 0;
     }
-
     vCtx.textAlign = 'left';
   }
 
@@ -326,69 +400,218 @@
     document.getElementById('modeAudio').classList.toggle('active', m === 'audio');
     document.getElementById('modeVideo').classList.toggle('active', m === 'video');
     videoCanvas.classList.toggle('active', m === 'video');
-    recordBtn.style.display = m === 'video' ? 'block' : 'none';
-    downloadBtn.style.display = 'none';
     if (m === 'video') fetchLocation();
   }
 
-  // ─── Start / Stop ─────────────────────────────────────────────────────────
-  startBtn.addEventListener('click', async () => {
-    if (running) { stopAll(); return; }
+  // ─── Start monitoring ─────────────────────────────────────────────────────
+  async function startMonitoring(forceVideo = false) {
+    if (running) return;
     errorMsg.style.display = 'none';
-    downloadBtn.style.display = 'none';
-
+    if (forceVideo) {
+      mode = 'video';
+      document.getElementById('modeAudio').classList.remove('active');
+      document.getElementById('modeVideo').classList.add('active');
+      videoCanvas.classList.add('active');
+    }
     try {
       const constraints = {
         audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
         video: mode === 'video' ? { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } : false,
       };
-
       camStream = await navigator.mediaDevices.getUserMedia(constraints);
-
       audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') await audioCtx.resume();
       audioCtx.onstatechange = () => { if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {}); };
-
       const source = audioCtx.createMediaStreamSource(camStream);
       analyser = audioCtx.createAnalyser();
       analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.8;
       source.connect(analyser);
       pcmData = new Float32Array(analyser.fftSize);
-
       if (mode === 'video') {
         videoEl = document.createElement('video');
         videoEl.srcObject = new MediaStream(camStream.getVideoTracks());
-        videoEl.autoplay = true;
-        videoEl.playsInline = true;
-        videoEl.muted = true;
+        videoEl.autoplay = true; videoEl.playsInline = true; videoEl.muted = true;
         await new Promise(r => { videoEl.onloadedmetadata = r; });
         await videoEl.play();
-        // Size canvas to match video
-        const vW = videoEl.videoWidth || 640;
-        const vH = videoEl.videoHeight || 480;
-        videoCanvas.width = vW;
-        videoCanvas.height = vH;
+        const vW = videoEl.videoWidth || 640, vH = videoEl.videoHeight || 480;
+        videoCanvas.width = vW; videoCanvas.height = vH;
         fetchLocation();
       }
-
       running = true;
+      sessionPeakDb = MIN_DB;
       startBtn.textContent = 'Stop';
       startBtn.classList.add('running');
       curDb = MIN_DB; peakDb = MIN_DB;
       audioTick();
-
+      return true;
     } catch (err) {
       audioCtx = null; camStream = null;
       let msg = 'Could not access microphone.';
       if (err.name === 'NotAllowedError') msg = mode === 'video' ? 'Camera and microphone permission denied.' : 'Microphone permission denied.';
       else if (err.name === 'NotFoundError') msg = 'Microphone not found.';
       else if (err.name === 'OverconstrainedError') msg = 'Camera constraints not supported — try again.';
-      errorMsg.textContent = msg;
-      errorMsg.style.display = 'block';
+      errorMsg.textContent = msg; errorMsg.style.display = 'block';
+      return false;
     }
-  });
+  }
 
+  // ─── Handle Start button ──────────────────────────────────────────────────
+  async function handleStart() {
+    if (running) { stopAll(); return; }
+    await startMonitoring(false);
+  }
+
+  // ─── Handle Record button ─────────────────────────────────────────────────
+  async function handleRecord() {
+    // If recording, stop it
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+      recordBtn.textContent = '⏺ Record';
+      recordBtn.classList.remove('recording');
+      return;
+    }
+    // If not running at all, auto-start in video mode then record
+    if (!running) {
+      const ok = await startMonitoring(true);
+      if (!ok) return;
+    }
+    // If running but in audio mode, switch to video (requires restart)
+    if (mode !== 'video') {
+      stopAll();
+      const ok = await startMonitoring(true);
+      if (!ok) return;
+    }
+    // Start recording
+    startVideoRecording();
+  }
+
+  function startVideoRecording() {
+    chunks = [];
+    recordStartTime = Date.now();
+    const fps = 30;
+    const canvasStream = videoCanvas.captureStream(fps);
+    if (camStream) camStream.getAudioTracks().forEach(t => canvasStream.addTrack(t));
+    const mimeTypes = [
+      'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
+      'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm',
+    ];
+    const mimeType = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
+    try {
+      mediaRecorder = new MediaRecorder(canvasStream, mimeType ? { mimeType } : {});
+    } catch (e) {
+      errorMsg.textContent = 'Video recording not supported on this browser.';
+      errorMsg.style.display = 'block';
+      return;
+    }
+    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      const type = mediaRecorder.mimeType || 'video/webm';
+      const blob = new Blob(chunks, { type });
+      const duration = recordStartTime ? Math.round((Date.now() - recordStartTime) / 1000) : 0;
+      saveRecording(blob, type, duration);
+    };
+    mediaRecorder.start(500);
+    recordBtn.textContent = '⏹ Stop Rec';
+    recordBtn.classList.add('recording');
+  }
+
+  function saveRecording(blob, mimeType, duration) {
+    const blobUrl = URL.createObjectURL(blob);
+    const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
+    const now = new Date();
+    const pad = v => String(v).padStart(2, '0');
+    const title = `Recording ${now.getDate()} ${['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][now.getMonth()]} ${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
+    savedVideos.unshift({
+      id: Date.now(),
+      title,
+      date: title,
+      dateMs: now.getTime(),
+      duration,
+      peakDb: sessionPeakDb,
+      location: geoStr || null,
+      blobUrl,
+      blobSize: blob.size,
+      mimeType,
+      ext,
+    });
+    renderSaved();
+    // Notify user
+    ctxLabel.textContent = `Saved: ${title}`;
+  }
+
+  function renderSaved() {
+    const list = document.getElementById('saved-list');
+    const empty = document.getElementById('saved-empty');
+    const count = document.getElementById('saved-count');
+    count.textContent = savedVideos.length === 0 ? 'No recordings yet' : `${savedVideos.length} recording${savedVideos.length === 1 ? '' : 's'}`;
+    if (savedVideos.length === 0) {
+      list.innerHTML = '';
+      list.appendChild(empty);
+      return;
+    }
+    list.innerHTML = '';
+    savedVideos.forEach(v => {
+      const peakColor = v.peakDb > 95 ? '#ef4444' : v.peakDb > 80 ? '#f97316' : v.peakDb > 60 ? '#eab308' : '#22c55e';
+      const dur = v.duration >= 60 ? `${Math.floor(v.duration / 60)}m ${v.duration % 60}s` : `${v.duration}s`;
+      const size = v.blobSize > 1048576 ? `${(v.blobSize / 1048576).toFixed(1)} MB` : `${Math.round(v.blobSize / 1024)} KB`;
+      const card = document.createElement('div');
+      card.className = 'saved-card';
+      card.innerHTML = `
+        <div class="saved-card-top">
+          <div class="saved-card-info">
+            <div class="saved-card-title">${v.title}</div>
+            <div class="saved-card-meta">
+              Duration: ${dur} · Size: ${size}<br>
+              ${v.location ? `📍 ${v.location}` : ''}
+            </div>
+          </div>
+          <div class="saved-peak">
+            <span class="saved-peak-val" style="color:${peakColor}">${v.peakDb}</span>
+            <span class="saved-peak-unit">dB<br>peak</span>
+          </div>
+        </div>
+        <div class="saved-card-btns">
+          <button class="saved-card-btn play" onclick="playVideo(${v.id})">▶ Play</button>
+          <button class="saved-card-btn download" onclick="downloadVideo(${v.id})">⬇ Save</button>
+          <button class="saved-card-btn delete" onclick="deleteVideo(${v.id})">✕ Delete</button>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function playVideo(id) {
+    const v = savedVideos.find(r => r.id === id);
+    if (!v) return;
+    const win = window.open('', '_blank');
+    if (win) {
+      win.document.write(`<html><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;height:100vh"><video controls autoplay style="max-width:100%;max-height:100%" src="${v.blobUrl}"></video></body></html>`);
+      win.document.close();
+    }
+  }
+
+  function downloadVideo(id) {
+    const v = savedVideos.find(r => r.id === id);
+    if (!v) return;
+    const pad = n => String(n).padStart(2, '0');
+    const d = new Date(v.dateMs);
+    const name = `db-meter-${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}.${v.ext}`;
+    const a = document.createElement('a');
+    a.href = v.blobUrl; a.download = name;
+    document.body.appendChild(a); a.click();
+    document.body.removeChild(a);
+  }
+
+  function deleteVideo(id) {
+    const idx = savedVideos.findIndex(r => r.id === id);
+    if (idx === -1) return;
+    URL.revokeObjectURL(savedVideos[idx].blobUrl);
+    savedVideos.splice(idx, 1);
+    renderSaved();
+  }
+
+  // ─── Stop all ─────────────────────────────────────────────────────────────
   function stopAll() {
     cancelAnimationFrame(rafId);
     if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
@@ -406,74 +629,12 @@
     ctxLabel.style.color = '';
     dbValEl.style.color = '';
     mCtx.clearRect(0, 0, meterCanvas.width, meterCanvas.height);
-    if (mode === 'video') {
-      vCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
-    }
+    if (mode === 'video') vCtx.clearRect(0, 0, videoCanvas.width, videoCanvas.height);
     curDb = MIN_DB; peakDb = MIN_DB;
   }
 
-  // ─── Record ───────────────────────────────────────────────────────────────
-  recordBtn.addEventListener('click', () => {
-    if (!running) return;
-
-    if (mediaRecorder && mediaRecorder.state === 'recording') {
-      mediaRecorder.stop();
-      recordBtn.textContent = '⏺ Record';
-      recordBtn.classList.remove('recording');
-      return;
-    }
-
-    chunks = [];
-    recordedBlob = null;
-    downloadBtn.style.display = 'none';
-
-    // Canvas stream + original audio
-    const fps = 30;
-    const canvasStream = videoCanvas.captureStream(fps);
-    if (camStream) camStream.getAudioTracks().forEach(t => canvasStream.addTrack(t));
-
-    const mimeTypes = [
-      'video/mp4;codecs=avc1,mp4a.40.2',
-      'video/mp4',
-      'video/webm;codecs=vp9,opus',
-      'video/webm;codecs=vp8,opus',
-      'video/webm',
-    ];
-    const mimeType = mimeTypes.find(m => MediaRecorder.isTypeSupported(m)) || '';
-
-    try {
-      mediaRecorder = new MediaRecorder(canvasStream, mimeType ? { mimeType } : {});
-    } catch (e) {
-      errorMsg.textContent = 'Video recording not supported on this browser.';
-      errorMsg.style.display = 'block';
-      return;
-    }
-
-    mediaRecorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
-    mediaRecorder.onstop = () => {
-      const type = mediaRecorder.mimeType || 'video/webm';
-      recordedBlob = new Blob(chunks, { type });
-      downloadBtn.style.display = 'block';
-    };
-    mediaRecorder.start(500);
-    recordBtn.textContent = '⏹ Stop Rec';
-    recordBtn.classList.add('recording');
-  });
-
-  // ─── Download ─────────────────────────────────────────────────────────────
-  downloadBtn.addEventListener('click', () => {
-    if (!recordedBlob) return;
-    const ext = recordedBlob.type.includes('mp4') ? 'mp4' : 'webm';
-    const dt = new Date();
-    const pad = v => String(v).padStart(2, '0');
-    const name = `db-meter-${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}-${pad(dt.getHours())}${pad(dt.getMinutes())}.${ext}`;
-    const url = URL.createObjectURL(recordedBlob);
-    const a = document.createElement('a');
-    a.href = url; a.download = name;
-    document.body.appendChild(a); a.click();
-    document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  });
+  // ─── Init ─────────────────────────────────────────────────────────────────
+  renderSaved();
 </script>
 </body>
 </html>
